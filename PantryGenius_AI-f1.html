@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PantryGenius AI</title>
+<!-- the font loads on the side: the page must not stay white while Google Fonts is slow -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{--bg:#f4f7ef;--card:#ffffffd9;--solid:#fff;--ink:#11241a;--mut:#5a6e60;--g:#1f7a48;--gs:#e2f1e4;--line:#dae5d8;--lime:#c9f26b;--warn:#99600f;--ws:#fcefd3;--bad:#b0392a;--bs:#fbe3de;--deep:#0f3323;--shadow:0 1px 2px #1124140a,0 12px 32px -18px #11241440;--ease:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.34,1.56,.64,1);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b120e;--card:#142019d9;--solid:#16231b;--ink:#e8f3ea;--mut:#98afa0;--g:#6fd49a;--gs:#1c3426;--line:#25392c;--warn:#ecb25c;--ws:#3a2c14;--bad:#f08e7c;--bs:#3d1f1a;--deep:#123826;--shadow:0 12px 32px -18px #000;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0b120e;--card:#142019d9;--solid:#16231b;--ink:#e8f3ea;--mut:#98afa0;--g:#6fd49a;--gs:#1c3426;--line:#25392c;--warn:#ecb25c;--ws:#3a2c14;--bad:#f08e7c;--bs:#3d1f1a;--deep:#123826;--shadow:0 12px 32px -18px #000;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif;overflow-x:hidden;overflow-wrap:break-word}
+h1,h2,h3{font-family:'Bricolage Grotesque',Georgia,serif;margin:0 0 .4em;line-height:1.1;letter-spacing:-.015em}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px}h3{font-size:18px}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;width:55vmax;height:55vmax;border-radius:50%;opacity:.32;background:radial-gradient(circle closest-side,var(--c),transparent);animation:drift 22s ease-in-out infinite alternate}
+.aurora i:nth-child(1){--c:#a8e063;top:-25vmax;left:-15vmax}
+.aurora i:nth-child(2){--c:#ffc46b;top:20%;right:-30vmax;animation-delay:-8s}
+.aurora i:nth-child(3){--c:#4fd1a5;bottom:-35vmax;left:20%;animation-delay:-14s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+header{max-width:1080px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 6px;display:flex;justify-content:space-between;align-items:center}
+.brand{font:700 20px 'Bricolage Grotesque',serif;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:9px}
+.brand span{width:30px;height:30px;border-radius:10px;background:var(--deep);display:grid;place-items:center;font-size:17px;transition:transform .4s var(--pop)}
+.brand:hover span{transform:rotate(-12deg) scale(1.1)}
+#where{color:var(--mut);font-weight:600;font-size:13px}
+main{max-width:1080px;margin:0 auto;padding:14px 20px calc(130px + env(safe-area-inset-bottom,0px))}
+main.enter>h1{animation:rise .6s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+/* tiles: spotlight + stagger, after the 21st.dev Bento Grid */
+.tile{position:relative;isolation:isolate;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.tile::before,.tile::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(190px circle at var(--mx,-200px) var(--my,-200px),var(--g),transparent 70%)}
+.tile::before{z-index:-1}
+.tile::after{padding:1.5px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+@media(hover:hover){.tile:hover::before{opacity:.09}.tile:hover::after{opacity:.85}}
+.rv{opacity:0;transform:translateY(22px) scale(.98)}
+.rv.in{opacity:1;transform:none;transition:opacity .55s var(--ease),transform .55s var(--ease);transition-delay:var(--d,0ms)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}.grid .tile{margin:0}.grid:has(details[open]){align-items:start}
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:26px}.bento .tile{margin:0}
+.hero{grid-column:span 4;grid-row:span 2;background:var(--deep);border-color:transparent;color:#f1f8ee;padding:104px 32px 32px;display:flex;flex-direction:column;justify-content:flex-end;min-height:330px}
+.hero::before,.hero::after{background:radial-gradient(260px circle at var(--mx,-300px) var(--my,-300px),var(--lime),transparent 70%)}
+.hero h1{font-size:clamp(30px,4.6vw,48px);max-width:13em}
+.hero p{color:#b9d3c1;margin:0 0 20px}
+.hero em{font-style:normal;color:var(--lime)}
+.enter .w{display:inline-block;animation:word .7s var(--ease) both;animation-delay:calc(var(--i)*55ms)}
+@keyframes word{from{opacity:0;transform:translateY(.6em) rotate(4deg);filter:blur(6px)}}
+.float{position:absolute;right:var(--r);top:var(--t);font-size:var(--s);z-index:-1;animation:bob 5s ease-in-out infinite alternate;animation-delay:var(--a)}
+@keyframes bob{to{transform:translateY(-14px) rotate(12deg)}}
+.stat{grid-column:span 2;display:flex;align-items:center;gap:16px;color:var(--ink);text-decoration:none}.stat.wide{grid-column:span 4}.stat>span{min-width:0}
+.stat b{font:700 44px/1 'Bricolage Grotesque',serif;color:var(--g);min-width:1.3em;font-variant-numeric:tabular-nums}
+.stat.amber b{color:var(--warn)}
+.pantry{grid-column:span 6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-block;background:var(--gs);color:var(--g);border-radius:99px;padding:5px 12px;font-weight:600;font-size:13px;white-space:nowrap}.chips .chip{white-space:normal;max-width:100%}
+.chip.w{background:var(--ws);color:var(--warn);white-space:normal;max-width:100%}.chip.b{background:var(--bs);color:var(--bad)}
+.enter .pantry .chip{animation:pop .45s var(--pop) both;animation-delay:calc(250ms + var(--i)*45ms)}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}
+button,select,input{font:inherit;color:var(--ink)}
+button,.btn{display:inline-block;background:var(--g);color:var(--bg);border:0;border-radius:12px;padding:9px 16px;cursor:pointer;font-weight:600;text-decoration:none;transition:transform .2s var(--pop),box-shadow .2s,filter .2s}
+button:hover:not(:disabled),.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px -10px var(--g);filter:brightness(1.07)}
+button:active:not(:disabled){transform:scale(.95)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.s,.btn.s{background:var(--gs);color:var(--g)}button.x{background:none;color:var(--mut);padding:6px 9px}
+input,select{background:var(--solid);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-width:0;max-width:100%;transition:border-color .2s,box-shadow .2s}#qa{flex:1}
+input:focus,select:focus{border-color:var(--g);box-shadow:0 0 0 4px var(--gs)}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.head h3{margin:0}
+.it{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.it:last-child{border:0}.it .f{flex:1;min-width:0}
+.it .e{font-size:22px;width:40px;height:40px;border-radius:12px;background:var(--gs);display:grid;place-items:center;flex:none;transition:transform .3s var(--pop)}
+.it:hover .e{transform:rotate(-10deg) scale(1.12)}
+.need{padding:5px 0;font-size:14px}
+.ok{color:var(--g)}.no{color:var(--bad)}.mut{color:var(--mut);font-size:13px}
+.bar{height:8px;border-radius:8px;background:var(--gs);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--g),#8fd45a)}
+.bar.hot i{background:linear-gradient(90deg,#e8a23d,#d9553f)}
+.enter .bar i{animation:grow 1s var(--ease) .25s both}
+@keyframes grow{from{width:0}}
+.meter{margin:12px 0 4px}
+details{margin-top:6px}details summary{cursor:pointer;color:var(--g);font-weight:600}
+details[open]>*:not(summary){animation:rise .35s var(--ease)}
+ol,ul{padding-left:26px;margin:6px 0}details li{margin:9px 0}details p{margin:10px 0}
+.chat{max-height:50vh;min-height:180px;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:10px;padding:2px}
+.m{padding:11px 15px;border-radius:18px;max-width:88%;align-self:flex-start;background:var(--gs);border-bottom-left-radius:5px}
+.m.u{align-self:flex-end;background:var(--g);color:var(--bg);border-radius:18px 18px 5px 18px}
+.m.new{animation:bubble .45s var(--pop) both}.m.a.new{animation-delay:.25s}
+@keyframes bubble{from{opacity:0;transform:translateY(12px) scale(.85)}}
+.toast{position:fixed;bottom:calc(100px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;z-index:30;width:max-content;max-width:90vw;box-shadow:var(--shadow);animation:toast .45s var(--pop)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,20px) scale(.9)}}
+.burst{position:fixed;z-index:40;pointer-events:none;font-size:22px;animation:burst .9s var(--ease) forwards}
+@keyframes burst{to{transform:translate(var(--x),var(--y)) rotate(var(--rot)) scale(.4);opacity:0}}
+/* navigation: magnifying dock, after the 21st.dev Floating Dock */
+nav{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;height:66px;padding:0 12px 11px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -16px #0006;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+nav a{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--gs);color:var(--g);text-decoration:none;flex:none}
+nav a svg{width:46%;height:46%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav a.on{background:var(--g);color:var(--bg)}
+nav a span{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translate(-50%,6px);opacity:0;pointer-events:none;white-space:nowrap;font-size:12px;font-weight:600;background:var(--solid);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:3px 9px;transition:.2s var(--ease)}
+nav a:hover span,nav a:focus-visible span{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){.hero,.pantry{grid-column:span 6}.hero{grid-row:auto;padding:100px 24px 24px;min-height:300px}.stat,.stat.wide{grid-column:span 6}main,header{padding-left:14px;padding-right:14px}
+nav{gap:4px;padding:0 7px 8px;height:56px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 12px)}nav a{width:38px;height:38px}nav a svg{width:19px;height:19px}}
+@media(max-width:480px){#qa{flex-basis:100%}}
+@media(max-width:370px){nav{gap:2px;padding-left:4px;padding-right:4px}nav a{width:35px;height:35px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+@media print{nav,.aurora,.toast{display:none}.tile{box-shadow:none;break-inside:avoid}.tile:has(details[open]){break-inside:auto}li{break-inside:avoid}.rv{opacity:1;transform:none}}
+</style></head><body><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<header><a class="brand" href="#home"><span>🥗</span>PantryGenius</a><div id="where"></div></header>
+<main id="main"></main><nav id="nav" aria-label="Main"></nav><div id="t" role="status"></div>
+<script>
+const EM={onion:'🧅',tomato:'🍅',potato:'🥔',rice:'🍚',egg:'🥚',lemon:'🍋',carrot:'🥕',garlic:'🧄',pasta:'🍝',lentil:'🫘',paneer:'🧀',flour:'🌾',capsicum:'🫑'};
+// [unit, price in INR per unit, rough grams per piece so "1 kg onions" can be counted]
+const ING={onion:['pc',8,100],tomato:['pc',7,100],potato:['pc',6,100],rice:['g',.1],egg:['pc',7,50],lemon:['pc',5,60],carrot:['pc',8,70],garlic:['pc',2,4],pasta:['g',.2],lentil:['g',.15],paneer:['g',.35],flour:['g',.05],capsicum:['pc',12,120]};
+const SUB={tomato:'tamarind paste, curd or a splash of lemon juice',onion:'shallots, leeks or a pinch of asafoetida',egg:'crumbled paneer or tofu',paneer:'tofu or boiled chickpeas',rice:'broken wheat (dalia) or millets',lemon:'tamarind or vinegar',potato:'sweet potato or raw banana',garlic:'ginger or asafoetida',lentil:'chickpeas or split peas',pasta:'noodles or rice',carrot:'beetroot or beans',flour:'semolina or oats flour'};
+// The steps are for people who have never cooked: one thing at a time, with the heat, the minutes and how it has to look.
+// "Title|text"; amounts are written for one serving and shown for as many as you cook: {.5 tsp}, {2 cup}, {4 ball}, {onion}
+const RICE=['Wash the rice|Take white rice, brown rice needs much longer. Put {rice} in a bowl. Cover it with cold water, move it around with your hand and pour the cloudy water away. Do this 3 times.',
+ 'Boil water|Put {2 cup} of water in a big pot and put the lid on. High heat, about 10 minutes. Lift the lid a little now and then: big bubbles everywhere mean that it boils.',
+ 'Cook the rice|Take the lid off. Let the rice slide in slowly, so that nothing splashes. Stir once. Medium heat, no lid, 10 minutes. The water must keep bubbling. If foam climbs up, turn the heat down a little.',
+ 'Test it|Take out a few grains with a spoon, let them cool and bite on them. Soft all the way through: done. Hard in the middle: 2 more minutes, then test again.',
+ 'Drain it|Turn off the heat. Put a strainer in the sink. Pour the rice into it slowly and away from you, because the steam is very hot.'];
+const COLD='Let it get cold|Spread the rice out thin on a big plate and wait 20 minutes, until it is cold and dry. Warm, wet rice turns to mash in the pan. ';
+const ONION='Cut the onion|Peel {onion}, cut off both ends and cut it in half. Lay the halves on the flat side, so that they cannot roll away. Cut them into small pieces, as big as a pea.';
+const TOMATO='Cut the tomato|Wash {tomato}. Cut out the hard spot at the top. Cut the rest into small pieces and keep the juice.';
+const POTATO='Cut the potatoes|Wash and peel {potato}. Cut out small sprouts. Throw away potatoes that are green or soft. Cut the good ones into cubes of 2 cm, all the same size, so that they get soft at the same time.';
+const BOIL='Boil the potatoes|Put the cubes in a pot. Add cold water until it is 2 cm above them. High heat until it bubbles, then medium heat for ';
+const TENDER='Test them|Push a knife into the biggest cube. It slides in easily: done. It feels hard: 2 more minutes, then test again. Turn off the heat and pour the potatoes into a strainer in the sink, away from you.';
+const LENTILS='Check your lentils|Take split red lentils (masoor dal) or split yellow lentils (moong dal). They get soft in a normal pot. Other lentils need much longer.';
+const WASH='Wash the lentils|Put {lentil} in a bowl and take out small stones. Cover them with water, move them around with your hand and pour the cloudy water away. Do this 3 times.';
+const EGGS='Open the eggs|You need {egg}. Tap an egg on the edge of a cup, pull it open with both thumbs and let it fall into the cup. Take out any bits of shell. If it smells bad, throw it away. Pour it into a bowl. Do the same with each egg. ';
+const BEAT='Beat with a fork until everything is yellow. Wash your hands.';
+const SEED=' Drop in one mustard seed: it must sizzle. If not, wait a little longer.';
+const POP='Let the seeds pop|Add {.25 tsp} mustard seeds to the oil and hold a lid over the pan, because they jump. After about 20 seconds they pop less. Go on at once: burnt seeds taste bitter.';
+const CUMIN=' and wait 1 minute. Add {.25 tsp} cumin seeds to the oil. They sizzle and get a little darker in about 20 seconds. Go on at once: burnt seeds taste bitter.';
+const STICK=' If it sticks, add 1 tbsp water.';
+const TASTE='Taste it|Turn off the heat. Take a little on a spoon, let it cool and taste it. Not salty enough? Mix in a pinch of salt. ';
+const LEFT='Leftover rice|Into the fridge within 1 hour, eat it the next day, heat it only once and until it steams.';
+const BURNT='Seeds burnt|Throw them away with the oil, wipe the pan and start that step again.';
+const SCRAPE='Burnt at the bottom|Do not scrape it. Pour the top part into another pot.';
+const STICKY='Sticky rice|It still tastes good. Next time let it cool longer.',BLACK='Something gets black|Turn the heat down to medium.';
+// i = per-serving amounts; nu = kcal, protein, carbs, fat, fiber (estimates per serving); b = what else you need; t = tools; s = steps; h = help; one = made one by one
+const R=[
+{id:1,n:'Tomato Rice',c:'South Indian',v:1,p:10,k:40,d:'Easy',i:{rice:75,onion:.5,tomato:1},nu:[320,6,63,5,3],
+b:'{1 tsp} oil, {.25 tsp} mustard seeds, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.375 tsp} salt, {2 cup} of water',
+t:'bowl, big pot with a lid, strainer with small holes, big plate, wide pan (kadai), flat spoon',
+s:[ONION,TOMATO,...RICE,
+'Spread it out|Put the rice on a big plate and spread it out, so that it does not get sticky.',
+'Heat the oil|Put a dry, wide pan on medium heat. Add {1 tsp} oil and wait 1 minute.'+SEED,POP,
+'Fry the onion|Add the onion. Stir every half minute for 5 minutes, until it is soft and light brown at the edges.'+STICK,
+'Cook the tomato|Add the tomato, {.125 tsp} turmeric, {.25 tsp} red chilli powder and {.375 tsp} salt. Stir often for 8 minutes, until the tomato falls apart and no water is left.',
+'Mix|Turn the heat to low. Add the rice. Lift it from below with a flat spoon and turn it over. Do not press, or the grains break. 2 minutes, until all the rice has the same colour and is hot.',
+TASTE+'Serve it hot.'],
+h:['Too sour|Mix in a pinch of sugar.','Too wet|3 more minutes on low heat without a lid.',BURNT,LEFT]},
+{id:2,n:'Aloo Tomato Curry',c:'North Indian',v:1,p:12,k:45,d:'Easy',i:{potato:1.5,tomato:1,onion:.5},nu:[210,4,38,5,5],
+b:'{1 tsp} oil, {.25 tsp} cumin seeds, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.5 tsp} coriander powder, {.375 tsp} salt, {.5 cup} of water',
+t:'pot, strainer, wide pan with a lid (kadai), spoon',
+s:[POTATO,ONION,TOMATO,BOIL+'8 minutes.',TENDER,
+'Fry the cumin|Put a dry, wide pan on medium heat. Add {1 tsp} oil'+CUMIN,
+'Fry the onion|Add the onion. Stir every half minute for 6 minutes, until it is golden brown.'+STICK,
+'Make the sauce|Add the tomato, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.5 tsp} coriander powder and {.375 tsp} salt. Stir often for 8 minutes, until you have a thick paste.'+STICK,
+'Put it together|Add the potatoes and {.5 cup} of water. Stir gently. When it bubbles, turn the heat to low and put the lid on. 8 minutes. Stir once in between.',
+'Check the sauce|It should run off the spoon slowly. Too thin: 3 more minutes without the lid. Too thick: stir in a little hot water.',
+TASTE+'Eat it hot, with rice or roti.'],
+h:['Too sour|Mix in a pinch of sugar.','Too salty|Add one more boiled potato or a little hot water.',BURNT]},
+{id:3,n:'Jeera Aloo',c:'North Indian',v:1,p:8,k:35,d:'Easy',i:{potato:2},nu:[210,4,35,7,4],
+b:'{1.5 tsp} oil, {.5 tsp} cumin seeds, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.375 tsp} salt',
+t:'pot, strainer, wide pan (kadai), flat spoon',
+s:[POTATO,BOIL+'8 minutes.',TENDER,
+'Let them dry|Leave the potatoes in the strainer for 5 minutes. Wet potatoes stick to the pan and make the oil splash.',
+'Fry the cumin|Put a dry, wide pan on medium heat. Add {1.5 tsp} oil'+CUMIN.replace('.25','.5'),
+'Add the potatoes|Put the potatoes in. Sprinkle {.125 tsp} turmeric, {.25 tsp} red chilli powder and {.375 tsp} salt over them. Turn them gently until every cube is yellow.',
+'Fry them golden|Spread the cubes out, so that each one touches the pan. Do not move them for 3 minutes, then turn them over. Do this 3 times, until they have brown, crisp sides.',
+TASTE+'Eat it hot, with roti or with dal and rice.'],
+h:['Potatoes stick|Wait 1 more minute, a brown crust comes off by itself.','Cubes break|No problem, they taste the same.',BURNT]},
+{id:4,n:'Lemon Rice',c:'South Indian',v:1,p:5,k:40,d:'Easy',i:{rice:75,lemon:.5},nu:[310,5,60,5,1],
+b:'{1 tsp} oil, {.25 tsp} mustard seeds, {4} curry leaves (if you have them), {.125 tsp} turmeric, {.375 tsp} salt, {2 cup} of water',
+t:'bowl, big pot with a lid, strainer with small holes, big plate, cup, wide pan (kadai), flat spoon',
+s:[...RICE,
+'Let it cool|Spread the rice out on a big plate and wait 10 minutes. Hot rice breaks and gets sticky when you mix it.',
+'Squeeze the lemon|Cut the lemon in half. Squeeze the juice of {lemon} into a cup and take out the seeds.',
+'Heat the oil|Put a dry, wide pan on medium heat. Add {1 tsp} oil and wait 1 minute.'+SEED,POP,
+'Add the turmeric|Turn the heat to low. Add {4} curry leaves and {.125 tsp} turmeric and stir for 10 seconds. The leaves must be dry: water makes hot oil splash.',
+'Mix|Add the rice and {.375 tsp} salt. Lift the rice from below with a flat spoon and turn it over for 2 minutes, until all of it is yellow and warm. Turn off the heat.',
+'Add the lemon juice|Do this only now, when the heat is off, or it loses its fresh taste. Pour it over the rice and mix gently.',
+'Taste it|Take a little on a spoon and taste it. Add a pinch of salt or a few more drops of lemon if you like. Put a lid on for 5 minutes, then serve.'],
+h:['Too sour|Mix in a pinch of sugar.',BURNT,LEFT]},
+{id:5,n:'Egg Bhurji',c:'North Indian',v:0,p:5,k:10,d:'Easy',i:{egg:2,onion:.5,tomato:.5},nu:[210,13,5,15,1],
+b:'{1 tsp} oil, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.25 tsp} salt',
+t:'cup, bowl, fork, wide pan (kadai), flat spoon, plate',
+s:[ONION,TOMATO,EGGS+'Add {.25 tsp} salt. '+BEAT,
+'Fry the onion|Put a dry, wide pan on medium heat. Add {1 tsp} oil and wait 1 minute. Add the onion and stir for 3 minutes, until it is soft.',
+'Cook the tomato|Add the tomato, {.125 tsp} turmeric and {.25 tsp} red chilli powder. Stir for 3 minutes, until the tomato is soft and the water is gone.',
+'Add the eggs|Turn the heat down a little. Pour in the eggs and wait 20 seconds, until the edge gets firm.',
+'Stir slowly|Push the egg from the edge to the middle with a flat spoon, again and again. Break up big pieces. This takes 2 to 3 minutes.',
+'Stop in time|When no liquid egg is left, turn off the heat at once and put the bhurji on a clean plate. In the hot pan it would get dry and hard.',
+'Taste it|Not salty enough? Mix in a pinch of salt. Eat it hot, with bread or roti.'],
+h:['Gets brown fast|The heat is too high, turn it down.','Too wet|Stir 1 more minute.','Too hot from the chilli|Eat it with curd.']},
+{id:6,n:'Vegetable Fried Rice',c:'Chinese',v:1,p:10,k:45,d:'Medium',i:{rice:75,carrot:.5,onion:.25,capsicum:.25},nu:[340,6,66,5,4],
+b:'{1 tsp} oil, {.25 tsp} salt, {.125 tsp} black pepper, {1 tsp} soy sauce (if you have it), {2 cup} of water',
+t:'bowl, big pot with a lid, strainer with small holes, big plate, your biggest pan (kadai or wok), flat spoon',
+s:[...RICE,COLD+'Do the next step while you wait.',
+'Cut the vegetables|Peel {carrot} and {onion}. Wash {capsicum} and take out the seeds and the white parts. Cut everything into small pieces, as big as a pea. Small pieces get done fast.',
+'Heat the pan|Put the dry pan on high heat. Add {1 tsp} oil, tilt the pan so that the oil covers the bottom, and wait 1 minute. If it smokes, take the pan off the heat for a moment.',
+'Fry the carrot|Carrot is the hardest, so it goes in first. Stir all the time for 2 minutes.',
+'Add onion and capsicum|Stir all the time for 2 more minutes. They should still be a little crunchy.',
+'Add the rice|Break up lumps first. Add the rice, {.25 tsp} salt, {.125 tsp} black pepper and {1 tsp} soy sauce. Stir from the bottom up for 3 minutes, until all the rice is steaming hot.',
+TASTE+'Serve it hot.'],
+h:[BLACK,STICKY,'You have cooked rice from yesterday|Even better, if it was in the fridge. Take about 1¼ cups for each person and start with the vegetables. Then do not keep leftovers.',LEFT]},
+{id:7,n:'Dal Tadka',c:'North Indian',v:1,p:5,k:45,d:'Easy',i:{lentil:60,tomato:.5,onion:.5},nu:[280,15,44,6,10],
+b:'{1 tsp} ghee or oil, {.25 tsp} cumin seeds, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.375 tsp} salt, {1.25 cup} of water',
+t:'bowl, pot with a lid, wide pan (kadai), spoon',
+s:[LENTILS,WASH,
+'Start the dal|Put the lentils, {1.25 cup} of water and {.125 tsp} turmeric in a pot. High heat, until it bubbles. Stay next to it, because it boils over easily. Take the white foam off with a spoon.',
+'Cook it soft|Turn the heat to low. Put the lid on, but leave a small gap. 20 minutes. Stir every 5 minutes, down to the bottom. If it gets very thick, stir in a little hot water. Do the next 2 steps while it cooks.',
+ONION,TOMATO,
+'Test the dal|Press a few lentils with a spoon. They turn to mush: done. Hard inside: 5 more minutes. Then stir strongly for half a minute, until the dal is creamy. Turn off the heat.',
+'Fry the cumin|Put a dry, wide pan on medium heat. Add {1 tsp} ghee or oil'+CUMIN,
+'Fry the onion|Add the onion. Stir every half minute for 6 minutes, until it is golden brown.'+STICK,
+'Cook the tomato|Add the tomato, {.25 tsp} red chilli powder and {.375 tsp} salt. Stir often for 5 minutes, until the tomato falls apart.',
+'Put it together|Turn off the heat under the pan. Pour everything from the pan into the dal. Careful, it hisses. Stir. Put the dal on low heat for 5 minutes.',
+TASTE+'Eat it hot, with rice or roti.'],
+h:['Too thick|Stir in a little hot water.','Too thin|5 more minutes without a lid.',SCRAPE,BURNT,'You only have toor dal|Cook it with the water and the turmeric in a pressure cooker, 4 whistles on medium heat. Turn off the heat and wait until the lid opens easily. Never force it open.']},
+{id:8,n:'Tomato Rasam',c:'South Indian',v:1,p:5,k:40,d:'Easy',i:{tomato:1.5,lentil:20,garlic:1},nu:[120,6,20,3,4],
+b:'{.5 tsp} oil, {.25 tsp} mustard seeds, {4} curry leaves (if you have them), {.125 tsp} turmeric, {.25 tsp} black pepper powder and {.5 tsp} cumin powder (or {1 tsp} rasam powder instead of both), {.375 tsp} salt, {1.5 cup} of water',
+t:'bowl, pot with a lid, small pan, spoon',
+s:[LENTILS,WASH,
+'Cook the lentils|Put the lentils, {1.5 cup} of water and {.125 tsp} turmeric in a pot. High heat, until it bubbles. Take the white foam off with a spoon. Then low heat, lid on with a small gap, 15 minutes. Do the next 2 steps while it cooks.',
+TOMATO,
+'Crush the garlic|Peel {garlic}. Press the garlic flat with the bottom of a strong cup.',
+'Mash the lentils|Press them against the side of the pot with a spoon, until you see no whole ones. Still hard? Cook them 5 more minutes first.',
+'Add the rest|Add the tomato, the garlic, {.25 tsp} black pepper powder, {.5 tsp} cumin powder and {.375 tsp} salt. High heat until it bubbles, then low heat without a lid for 10 minutes. Press the tomato flat with the spoon, so that it falls apart.',
+'Check it|Rasam is thin, like soup. Too thick: stir in a little hot water and let it bubble once more. Turn off the heat.',
+'Heat the oil|Put a dry, small pan on medium heat. Add {.5 tsp} oil and wait 1 minute.'+SEED,POP,
+'Put it together|Turn off the heat. Add {4} dry curry leaves to the oil, wait 5 seconds and pour everything into the rasam. Careful, it hisses. Put the lid on for 2 minutes.',
+'Taste it|Take a little on a spoon, let it cool and taste it. Not salty enough? Stir in a pinch of salt. Drink it like soup or pour it over rice.'],
+h:['Too sour|Stir in a pinch of sugar.','Too hot from the pepper|Stir in a little hot water.',BURNT]},
+{id:9,n:'Egg Fried Rice',c:'Chinese',v:0,p:10,k:45,d:'Easy',i:{rice:75,egg:1,onion:.25},nu:[390,11,62,10,2],
+b:'{1 tsp} oil, {.25 tsp} salt, {.125 tsp} black pepper, {1 tsp} soy sauce (if you have it), {2 cup} of water',
+t:'2 bowls, big pot with a lid, strainer with small holes, 2 big plates, cup, fork, your biggest pan (kadai or wok), flat spoon',
+s:[...RICE,COLD+'Do the next 2 steps while you wait.',ONION,EGGS+BEAT,
+'Cook the egg|Put the dry pan on medium heat. Add {.5 tsp} oil and wait 1 minute. Pour in the egg and stir slowly for 1 to 2 minutes, until no liquid egg is left. Put it on a clean plate.',
+'Fry the onion|Turn the heat to high. Add {.5 tsp} oil and the onion. Stir all the time for 2 minutes.',
+'Add the rice|Break up lumps first. Add the rice, {.25 tsp} salt, {.125 tsp} black pepper and {1 tsp} soy sauce. Stir from the bottom up for 3 minutes, until all the rice is steaming hot.',
+'Put the egg back|Break the egg into small pieces and mix it in. 1 more minute.',
+TASTE+'Serve it hot.'],
+h:[BLACK,STICKY,'You have cooked rice from yesterday|Even better, if it was in the fridge. Take about 1¼ cups for each person and start with the onion. Then do not keep leftovers.',LEFT]},
+{id:10,one:1,n:'Aloo Paratha',c:'North Indian',v:1,p:45,k:35,d:'Medium',i:{flour:80,potato:1},nu:[390,12,75,7,6],
+b:'{.5 tsp} salt, {.25 tsp} red chilli powder, {.25 tsp} cumin powder, {1 tsp} oil or ghee, {2.5 tbsp} water and a little more',
+t:'bowl, pot, strainer, fork, rolling pin (or a smooth bottle), flat pan (tawa), flat spoon',
+s:['Start the dough|Take wheat flour (atta), plain flour works too. Put {flour} in a bowl. Take out {1 tbsp} of it and keep it for rolling. Mix {.25 tsp} salt into the rest. Add {2.5 tbsp} water and mix with your fingers. Add more water, 1 tsp at a time, until no dry flour is left and the dough holds together.',
+'Knead it|Press and fold the dough with your hands for 5 minutes, until it is soft and smooth. It sticks to your hands: add a little flour. It cracks: add a little water.',
+'Let it rest|Cover the bowl with a plate for at least 20 minutes. After that the dough is easy to roll. Do the next 4 steps while you wait.',
+POTATO,BOIL+'12 minutes. A fork must go in very easily.',
+'Dry them|Turn off the heat. Pour the potatoes into a strainer in the sink, away from you. Leave them there for 5 minutes. A wet filling breaks the paratha.',
+'Make the filling|Mash the potatoes with a fork until there are no lumps. Lumps make holes in the dough. Mix in {.25 tsp} salt, {.25 tsp} red chilli powder and {.25 tsp} cumin powder. Let it get cold.',
+'Make the parts|Make {4 ball} from the dough and {2 part} from the filling, all the same size. One paratha needs 2 balls and 1 part of filling, so you get {2 paratha}.',
+'Roll|Put a little dry flour on the table. Press 2 balls flat. Roll each one into a thin round, as big as a small plate (15 cm).',
+'Fill it|Spread 1 part of the filling on one round. Leave 1 cm free at the edge and make the edge wet with a little water. Lay the other round on top. Press the edge together all the way around.',
+'Heat the pan|Put a flat pan on medium heat for 2 minutes, without oil. Test: a drop of water dances and is gone at once.',
+'Fry the first side|Lay the paratha in the pan. 2 minutes, until it has brown spots underneath. Turn it over with a flat spoon.',
+'Fry the other side|Spread ¼ tsp oil on top. After 2 minutes turn it over, spread ¼ tsp oil on this side too and fry it 1 more minute. Press the edge down with the spoon, because it stays raw the longest.',
+'Check it|Both sides have golden brown spots and the edge is not white any more: done. Make the others the same way, about 5 minutes each. Then turn off the heat. Eat them hot, with curd or pickle.'],
+h:['Filling comes out|Put a little dry flour on the hole and go on.','Brown outside, raw inside|The heat is too high, turn it down.','Paratha is hard|The heat was too low. Turn it up a little for the next one.']},
+{id:11,n:'Pasta Arrabbiata',c:'International',v:1,p:10,k:25,d:'Easy',i:{pasta:80,tomato:2,garlic:1},nu:[380,12,69,6,5],
+b:'{1 tsp} oil (olive oil is best), {.125 tsp} chilli flakes or red chilli powder, {1 tsp} salt, {3 cup} of water',
+t:'big pot with a lid, strainer, cup, wide pan, spoon',
+s:['Cut the garlic|Peel {garlic}. Cut the garlic into small pieces.',TOMATO,
+'Heat the water|Put {3 cup} of water in a big pot and put the lid on. High heat. It takes about 10 minutes until you see big bubbles. Do the next 2 steps while you wait.',
+'Start the sauce|Put {1 tsp} oil and the garlic in a wide pan that is still cold. Low heat. Stir for 2 minutes, until the garlic smells good and is light yellow. Brown garlic tastes bitter: then start this step again.',
+'Cook the tomato|Add the tomato, {.125 tsp} chilli flakes and {.25 tsp} salt. Medium heat, 15 minutes. Stir every 2 minutes and crush the tomato with the spoon. It goes on cooking while you make the pasta. Thick before the pasta is ready? Turn off the heat under the sauce.',
+'Cook the pasta|When the water makes big bubbles, take the lid off. Add {.75 tsp} salt and {pasta}. Stir at once, so that it does not stick together. Cook it as many minutes as the packet says, mostly 8 to 12.',
+'Test it|Take out one piece 2 minutes before the time is up, let it cool and bite on it. A little firm, but not hard in the middle: done. Still hard: 1 more minute, then test again.',
+'Drain it|Take out 1 cup of the pasta water and keep it. Turn off the heat under the pot. Pour the pasta into a strainer in the sink, away from you. Do not rinse it.',
+'Mix|Put the pasta into the sauce. Add {1 tbsp} of the pasta water. Stir for 1 minute on low heat, until the sauce sticks to the pasta.',
+TASTE+'Eat it at once, pasta gets sticky when it waits.'],
+h:['Sauce too dry|Stir in a little pasta water.','Sauce too thin|Cook it 3 more minutes before the pasta goes in.','Too hot from the chilli|Mix in a pinch of sugar.']},
+{id:12,one:1,n:'Vegetable Omelette',c:'International',v:0,p:5,k:10,d:'Easy',i:{egg:2,onion:.25,tomato:.25},nu:[190,13,4,13,1],
+b:'{1 tsp} oil, {.125 tsp} salt, {.125 tsp} black pepper',
+t:'cup, bowl, fork, frying pan with a lid, flat spoon',
+s:['Cut the onion|Peel {onion} and cut it into very small pieces. Big pieces break the omelette.',
+'Cut the tomato|Wash {tomato} and cut it open. Take out the wet seeds with a spoon. Cut the rest into very small pieces.',
+EGGS+'Add {.125 tsp} salt and {.125 tsp} black pepper. '+BEAT,
+'Mix|Stir in the onion and the tomato. This is enough for {1 omelette}, one for each person.',
+'Heat the pan|Put a frying pan on medium heat. Add 1 tsp oil and wait 1 minute. Tilt the pan, so that the oil covers the bottom.',
+'Pour it in|Pour in the mix for one omelette: 2 eggs, a little more than ½ cup. Tilt the pan, so that it spreads out.',
+'Wait|Put the lid on. Do not stir. 2 minutes, until the edge is firm and the top is almost dry.',
+'Fold it|Go under the edge with a flat spoon, all the way around. Fold the omelette in half. 1 minute, then turn it over for 1 more minute.',
+'Check it|Cut into the middle. No liquid egg: done. Still liquid: put the lid on, 1 more minute.',
+'Serve it|If you make more than one: the same way, with 1 tsp new oil each time, about 5 minutes each. Turn off the heat at the end. Eat it hot, with bread.'],
+h:['It sticks|Wait half a minute, then go under it slowly with the flat spoon.','It breaks|Stir it and eat it as scrambled egg.','Gets brown fast|Turn the heat down.']},
+{id:13,n:'Paneer Bhurji',c:'North Indian',v:1,p:8,k:15,d:'Easy',i:{paneer:80,onion:.5,tomato:.5},nu:[320,16,10,24,2],
+b:'{1 tsp} oil, {.25 tsp} cumin seeds, {.125 tsp} turmeric, {.25 tsp} red chilli powder, {.25 tsp} salt',
+t:'bowl, wide pan (kadai), flat spoon',
+s:[ONION,TOMATO,
+'Break up the paneer|Break {paneer} into small crumbs with your fingers, as big as a pea. If it is hard, put it in a bowl of warm water for 10 minutes first, then dry it.',
+'Fry the cumin|Put a dry, wide pan on medium heat. Add {1 tsp} oil'+CUMIN,
+'Fry the onion|Add the onion. Stir every half minute for 5 minutes, until it is soft and light brown at the edges.'+STICK,
+'Cook the tomato|Add the tomato, {.125 tsp} turmeric, {.25 tsp} red chilli powder and {.25 tsp} salt. Stir often for 5 minutes, until the tomato falls apart and no water is left.',
+'Add the paneer|Turn the heat to low. Add the paneer and stir gently for 3 minutes, until it is hot. Not longer, or it gets hard.',
+TASTE+'Eat it hot, with roti or bread.'],
+h:['Too dry|Stir in 1 tbsp water.','Too wet|1 more minute, before the paneer goes in.',BURNT]},
+{id:14,n:'Vegetable Khichdi',c:'South Indian',v:1,p:10,k:40,d:'Easy',i:{rice:50,lentil:30,potato:.5,carrot:.5},nu:[380,12,70,6,7],
+b:'{1 tsp} ghee or oil, {.25 tsp} cumin seeds, {.125 tsp} turmeric, {.375 tsp} salt, {2 cup} of water',
+t:'bowl, big pot with a lid, small pan, spoon',
+s:[LENTILS,
+'Wash rice and lentils|Take white rice, brown rice needs much longer. Put {rice} and {lentil} in a bowl and take out small stones. Cover them with water, move them around with your hand and pour the cloudy water away. Do this 3 times.',
+'Cut the vegetables|Wash and peel {potato} and {carrot}. Cut them into small cubes of 1 cm. Big cubes stay hard. Do not use a potato that is green or soft.',
+'Start it|Put the rice, lentils, potato, carrot, {2 cup} of water, {.125 tsp} turmeric and {.375 tsp} salt in a big pot. High heat. Stir once. Stay next to it: when it bubbles, turn the heat to low at once, because it boils over easily.',
+'Cook it soft|Put the lid on, but leave a small gap. 25 minutes. Stir every 5 minutes, down to the bottom, or it burns there.',
+'Test it|Press a potato cube and some rice with a spoon. Both turn to mush: done. Still hard: stir in a little hot water and cook 5 more minutes.',
+'Check it|Khichdi is soft and runs off the spoon slowly, like porridge. Too thick: stir in a little hot water. Too thin: 5 more minutes without the lid. Turn off the heat.',
+'Fry the cumin|Put a dry, small pan on medium heat. Add {1 tsp} ghee or oil'+CUMIN,
+'Put it together|Turn off the heat. Pour the ghee and the seeds over the khichdi. Careful, it hisses. Stir.',
+'Taste it|Take a little on a spoon, let it cool and taste it. Not salty enough? Stir in a pinch of salt. Put the lid on for 5 minutes, then serve, with curd or pickle.'],
+h:[SCRAPE,BURNT,LEFT]}];
+// a food or an address called "constructor" must not find JavaScript's own built-ins in these lists
+[EM,ING,SUB,...R.map(r=>r.i)].forEach(o=>Object.setPrototypeOf(o,null));
+const SAMPLE=[{n:'onion',q:1,e:null},{n:'tomato',q:3,e:2},{n:'potato',q:2,e:null},{n:'rice',q:100,e:null},{n:'egg',q:2,e:1},{n:'lentil',q:150,e:null},{n:'garlic',q:4,e:null}];
+const dayNo=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5};
+const fresh=()=>({inv:SAMPLE.map(x=>({...x})),serv:2,budget:120,sort:'best',fb:{},cuis:{},log:[],name:'',diet:'any',chat:[],mb:null,plan:null,day:dayNo()});
+let S=fresh(),stored=null,unsaved=false; // stored: the text this window last read or wrote
+const read=()=>{try{return localStorage.getItem('pg1')}catch(e){return null}};
+const save=()=>{const t=JSON.stringify(S);try{localStorage.setItem('pg1',t);stored=t;unsaved=false}catch(e){unsaved=true}};
+// saved data can be old, damaged or written by another file on this device (files opened from disk share it),
+// so every field the page shows is checked here: it must never break the page or run as code
+function load(t){const d=fresh();let o;try{o=JSON.parse(t)}catch(e){}if(!o||typeof o!='object')o={};
+ const num=x=>typeof x=='number'&&isFinite(x),txt=x=>typeof x=='string',list=(k,ok)=>Array.isArray(o[k])?o[k].filter(x=>x!=null&&ok(x)):[],
+  texts=k=>{const l=list(k,txt);return l.length?l:null},nums=(k,ok)=>Object.fromEntries(Object.entries(o[k]||{}).filter(([n,x])=>num(x)&&ok(n)));
+ S={...d,...o,
+  inv:Array.isArray(o.inv)?list('inv',x=>txt(x.n)&&x.n&&num(x.q)&&x.q>0).map(x=>({n:x.n,q:x.q,e:num(x.e)?x.e:null,u:x.u=='g'||x.u=='ml'?x.u:undefined})):d.inv,
+  log:list('log',x=>R.some(r=>r.id===x.id)&&num(x.sv)&&num(x.d)),
+  chat:list('chat',x=>txt(x.t)).map(x=>({r:x.r=='u'?'u':'a',t:x.t.replace(/<(?!\/?b>|br>)/g,'&lt;')})), // answers only use <b> and <br>
+  fb:nums('fb',()=>true),cuis:nums('cuis',c=>R.some(r=>r.c==c)),mb:texts('mb'),plan:texts('plan'),name:txt(o.name)?o.name:d.name,
+  serv:num(o.serv)&&o.serv>=1&&o.serv<=12?o.serv:d.serv,budget:num(o.budget)&&o.budget>=0?o.budget:d.budget,day:num(o.day)?o.day:d.day}}
+stored=read();load(stored);if(stored)save();
+// "days left" is stored as a plain number, so count it down whenever the calendar has moved on
+const age=n=>S.inv.forEach(x=>{if(x.e!=null)x.e-=n});
+function newDay(){const t=dayNo(),n=t-S.day;if(n>0)age(n);if(n){S.day=t;save()}}
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// u is only set on foods the app doesn't know, e.g. 200 g chicken or 500 ml milk
+const unit=(n,u)=>(ING[n]||[])[0]||u||'pc',fmt=(n,a,u)=>{const t=unit(n,u);return(t=='pc'?Math.round(a*100)/100:Math.round(a)||Math.round(a*100)/100)+' '+t};
+const left=e=>e<0?'expired '+-e+' day'+(e==-1?'':'s')+' ago':e+' day'+(e==1?'':'s')+' left';
+const have=k=>(S.inv.find(x=>x.n==k)||{q:0}).q;
+// known foods become their key ("tomatoes" -> "tomato"); anything else keeps the name it was given
+function norm(n){n=n.trim().toLowerCase().replace(/\s+/g,' ');if(ING[n])return n;for(const t of [n.replace(/oes$/,'o'),n.replace(/s$/,'')])if(ING[t])return t;return n}
+const stem=n=>n.replace(/s$/,'').replace(/e$/,'').replace(/y$/,'i'); // lets "cherry" and "cherries" share a row
+let tt;function toast(m){const t=$('#t');clearTimeout(tt);t.innerHTML='<div class="toast">'+esc(m)+'</div>';tt=setTimeout(()=>t.innerHTML='',4500)}
+function an(r,sv){let miss=0,cost=0,used=0,exp=0;const rows=Object.keys(r.i).map(k=>{const need=r.i[k]*sv,h=have(k),m=Math.max(0,need-h);if(h>0)used++;const it=S.inv.find(x=>x.n==k),old=!!it&&it.e<0;if(it&&it.e!=null&&it.e<=3&&!old)exp++;if(m>0){miss++;cost+=m*(ING[k]?ING[k][1]:5)}return{k,need,h,m,old}});
+ const max=Math.min(...Object.keys(r.i).map(k=>Math.floor(have(k)/r.i[k])));
+ let sc=(miss?-miss*22:100)+used*4+exp*9+(S.fb[r.id]||0)*12+(S.cuis[r.c]||0)*4-cost/40;return{rows,miss,cost:Math.round(cost),used,exp,max,sc}}
+const oldIn=a=>{const l=a.rows.filter(w=>w.old).map(w=>w.k);return l.length?' · '+l.join(', ')+' expired':''};
+const allowed=r=>S.diet!='veg'||r.v;
+function ranked(sv,filter){return R.filter(allowed).filter(filter||(()=>1)).map(r=>({r,a:an(r,sv)})).sort((x,y)=>S.sort=='waste'?(y.a.used-x.a.used||y.a.sc-x.a.sc):S.sort=='exp'?(y.a.exp-x.a.exp||y.a.sc-x.a.sc):y.a.sc-x.a.sc)}
+// turns {.5 tsp}, {2 cup}, {4 ball} or {onion} into the amount for sv servings; a cup is 250 ml
+const CUP={rice:200,lentil:200,flour:130}; // grams in one cup
+const frac=x=>{const q=Math.floor(x*4+.01);return(q>3?Math.floor(q/4):'')+['','¼','½','¾'][q%4]||'0'};
+const many=(x,w)=>frac(x)+' '+(x>1?w.replace(/([ao]t)o$/,'$1oe')+'s':w);
+const cups=x=>{let q=Math.floor(x*4+.1),t=Math.round((x*4-q)*4);if(t>3){q++;t=0}return[q&&many(q/4,'cup'),t&&t+' tbsp'].filter(Boolean).join(' + ')};
+const spoons=q=>q<.2?'a pinch of':q<1&&q*8%2?frac(q)+' tsp + a pinch of':q<3?frac(q)+' tsp':Math.floor(q/3)+' tbsp'+(q%3<.25?'':' + '+frac(q%3)+' tsp');
+function much(t,r,sv){const m=t.match(/^([\d.]+) ?(.*)$/),q=(m?m[1]:r.i[t])*sv,w=m?m[2]:t;
+ if(!m){if(unit(t)!='g')return t=='garlic'?many(q,'clove')+' of garlic':many(q,t);
+  return Math.round(q)+' g '+(t=='lentil'?'lentils':t)+(CUP[t]?` (${cups(q/CUP[t])})`:t=='pasta'?` (about ${many(Math.round(q/50)/2,'cup')})`:t=='paneer'?` (about ${many(Math.round(q/50)/4,'block')} of 200 g)`:'')}
+ return w=='tsp'?spoons(q):w=='tbsp'?(q<8?frac(q)+' tbsp':cups(q/16)):w=='cup'?cups(q)+` (${q<4?Math.round(q*50)*5+' ml':Math.round(q*2.5)/10+' litre'+(q>4?'s':'')})`:w?many(q,w):frac(q)}
+function how(r,sv){const say=t=>esc(t).replace(/\{(.+?)\}/g,(m,x)=>much(x,r,sv)),li=(x,end)=>{const[a,b]=x.split('|');return`<li><b>${a}${end}</b> ${say(b)}</li>`};
+ return `<p>Wash your hands and read all the steps once. Then put everything on the table. The first time, plan 15 minutes more.</p>
+<p><b>You also need:</b> ${say(r.b)}.${/chilli/.test(r.b)?' Chilli is hot: take half if you like it mild.':''}</p>
+<p><b>Tools:</b> knife, cutting board, ${r.t.replace('flat spoon','flat spoon (spatula)')}.</p>
+<div class="mut">1 tsp = 1 teaspoon (5 ml) · 1 tbsp = 3 teaspoons · 1 cup = 250 ml, about a small mug · spoons and cups level, not heaped · a pinch = what you can hold between two fingers · 1 onion, tomato or potato = about 100 g · medium heat = the flame just touches the pan, on an electric stove the middle number</div>
+${sv>4?`<p><b>Cooking for ${sv}:</b> ${r.one?'you make them one after the other, about 5 minutes each. With 2 pans it takes half the time.':'use your biggest pot and pan. Do not fill the pan more than half, fry in 2 or 3 rounds instead. Everything takes some minutes longer.'}</p>`:''}
+<ol>${r.s.map(x=>li(x,'.')).join('')}</ol>
+<p><b>If something goes wrong</b></p><ul>${r.h.map(x=>li(x,':')).join('')}</ul>
+<p><b>Stay safe:</b> keep your fingertips away from the knife. Stay at the stove while it is on. Oil smokes: turn off the heat. Oil burns: put a lid on it and turn off the heat, never pour water on it.</p>`}
+function card({r,a},sv){const st=a.miss==0?'<span class="chip">Ready to cook</span>':a.miss<=2?`<span class="chip w">Missing ${a.miss}</span>`:'<span class="chip b">Missing '+a.miss+'</span>';
+ const nu=r.nu;const pct=Math.round(a.rows.reduce((t,w)=>t+Math.min(1,w.h/w.need),0)/a.rows.length*100);
+ return `<div class="tile"><div class="head"><h3>${esc(r.n)}</h3>${st}</div>
+<div class="mut">${r.c} · ${r.v?'Vegetarian':'Contains egg'} · Prep ${r.p} min · Cook ${r.k} min · ${r.d}</div>
+<div class="bar meter" title="${pct}% of ingredients in your kitchen"><i style="width:${pct}%"></i></div><div class="mut">${pct}% in your kitchen</div>
+<div style="margin:8px 0 10px">${a.rows.map(w=>`<div class="it need"><span>${EM[w.k]||'🥣'}</span><span class="f">${esc(w.k)} · need ${fmt(w.k,w.need)}</span><span class="${w.m||w.old?'no':'ok'}">${w.m?'short '+fmt(w.k,w.m):'have '+fmt(w.k,w.h)}${w.old?' · expired':''}</span></div>`).join('')}
+<div class="mut">Salt, oil and basic spices assumed from your pantry.</div></div>
+<div class="mut">Can make up to <b>${a.max}</b> serving${a.max==1?'':'s'} now${a.cost?' · extra cost about ₹'+a.cost:''} · ~${nu[0]*sv} kcal total (estimate)</div>
+<details data-r="${r.id}"><summary>Steps and nutrition</summary>${how(r,sv)}
+<div class="mut">Per serving (estimates): ${nu[0]} kcal · ${nu[1]} g protein · ${nu[2]} g carbs · ${nu[3]} g fat · ${nu[4]} g fibre</div></details>
+<div class="row"><button ${a.miss?'disabled':''} onclick="cook(${r.id},${sv},this)">Cook ${sv} serving${sv>1?'s':''}</button><button class="s" onclick="rate(${r.id},1)">Like</button><button class="s" onclick="rate(${r.id},-1)">Skip</button></div></div>`}
+function cook(id,sv,btn){if(tooSoon())return;shifted();burst(btn);const r=R.find(x=>x.id==id);for(const k in r.i){const it=S.inv.find(x=>x.n==k);it.q=Math.max(0,it.q-r.i[k]*sv)}S.inv=S.inv.filter(x=>x.q>0);S.log.push({id,sv,d:Date.now()});save();toast('Cooked '+r.n+'. Pantry updated.');go()}
+function rate(id,v){if(tooSoon())return;shifted();const r=R.find(x=>x.id==id);S.fb[id]=(S.fb[id]||0)+v;S.cuis[r.c]=(S.cuis[r.c]||0)+v;save();toast(v>0?'Noted: more like this':'Noted: fewer like this');go()}
+const sv$=()=>`<div class="row"><label>Servings <input type="number" min="1" max="12" value="${S.serv}" style="width:70px" oninput="if(this.value>=1){S.serv=Math.min(12,Math.round(this.value));save();live()}" onchange="this.value=S.serv"></label></div>`;
+// pages
+const P={
+home(){const rk=ranked(S.serv),ready=rk.filter(x=>x.a.miss==0),near=rk.filter(x=>x.a.miss>0&&x.a.miss<=2),ex=S.inv.filter(x=>x.e!=null&&x.e<=3);
+ const words=(t,from,em)=>t.split(' ').map((w,i)=>`<span class="w" style="--i:${from+i}">${em?'<em>'+w+'</em>':w}</span>`).join(' ');
+ const stat=(n,t,href,cls='')=>`<a class="tile stat ${cls}" href="${href}"><b data-count="${n}">${n}</b><span>${t}</span></a>`;
+ const fl=[['🍅','7%','22px','52px','0s'],['🧄','24%','36px','30px','-2s'],['🍋','38%','24px','34px','-3.5s']].map(f=>`<span class="float" aria-hidden="true" style="--r:${f[1]};--t:${f[2]};--s:${f[3]};--a:${f[4]}">${f[0]}</span>`).join('');
+ return `<div class="bento"><section class="tile hero">${fl}<h1>${words('Show us what you have.',0)} ${words('We’ll show you what you can create.',5,true)}</h1><p>${S.name?esc(S.name)+', y':'Y'}our kitchen holds ${S.inv.length} ingredient${S.inv.length==1?'':'s'}.</p>
+<div class="row" style="margin:0"><a class="btn" style="background:var(--lime);color:#11241a" href="#recipes">Find a recipe</a><a class="btn" style="background:#ffffff1f;color:#fff" href="#kitchen">Add ingredients</a></div></section>
+${stat(ready.length,'recipe'+(ready.length==1?'':'s')+' ready to cook for '+S.serv,'#recipes')}${stat(near.length,'recipe'+(near.length==1?'':'s')+' missing only 1–2 ingredients','#recipes')}
+<section class="tile pantry"><h3>In your kitchen</h3><div class="chips">${S.inv.map((x,i)=>`<span class="chip" style="--i:${i}">${EM[x.n]||'🥣'} ${esc(x.n)} ${fmt(x.n,x.q,x.u)}</span>`).join('')||'<span class="mut">Your kitchen is empty. Add ingredients to begin.</span>'}</div></section>
+${stat(ex.length,'ingredient'+(ex.length==1?'':'s')+' to use soon'+(ex.length?': '+ex.map(x=>esc(x.n)+(x.e<0?' (expired)':'')).join(', '):''),'#waste','amber')}
+<a class="tile stat wide" href="#chat"><b aria-hidden="true">👩‍🍳</b><span><strong>Not sure what to make?</strong><br><span class="mut">Ask the AI chef about quick, vegetarian or leftover meals.</span></span></a></div>
+<h2>Best next meal</h2>${rk[0]?card(rk[0],S.serv):''}`},
+kitchen(){return `<h1>My kitchen</h1><div class="tile"><h3>Add an ingredient</h3>
+<form class="row" onsubmit="return addIng(event)"><input id="in" list="dl" placeholder="e.g. onion" required><datalist id="dl">${Object.keys(ING).map(k=>`<option value="${k}">`).join('')}</datalist>
+<input id="iq" type="number" min="0.1" max="999999" step="any" placeholder="Qty" style="width:90px" required><select id="ie"><option value="">No expiry</option><option value="1">Expires in 1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="7">7 days</option></select><button>Add</button></form>
+<div class="mut">Quantities are in grams for rice, lentil, pasta, flour and paneer, and in pieces for the rest.</div>
+<h3 style="margin-top:14px">Quick add by typing or voice</h3><form class="row" onsubmit="event.preventDefault();quick($('#qa').value)"><input id="qa" placeholder="2 onions, 3 tomatoes, 200 g rice"><button type="button" class="s" onclick="mic()">Speak</button><button>Add all</button></form>
+<div class="mut">Weights work too: 1 kg onions is counted as about 10 pieces.</div>
+<h3 style="margin-top:14px">Photo detection</h3><div class="row"><input type="file" accept="image/*" capture="environment" onchange="photo(this)"></div><div id="ph" class="mut">Photo recognition needs a vision model on a server, so it isn’t active in this demo. Confirm your ingredients by typing or speaking for now.</div></div>
+<div class="tile">${S.inv.map((x,i)=>`<div class="it"><span class="e">${EM[x.n]||'🥣'}</span><div class="f"><b>${esc(x.n)}</b> <span class="mut">${fmt(x.n,x.q,x.u)}${x.e!=null?' · '+left(x.e):''}</span></div><button class="x" onclick="chg(${i},-1)">−</button><button class="x" onclick="chg(${i},1)">+</button><button class="x" onclick="del(${i})">Remove</button></div>`).join('')||'<p class="mut">Nothing here yet. Add your first ingredient above.</p>'}
+<div class="row"><button class="s" onclick="if(!S.inv.length||confirm('Replace your kitchen with the sample one?')){S.inv=SAMPLE.map(x=>({...x}));save();go()}">Load sample kitchen</button></div></div>`},
+recipes(){const inBasket=x=>(S.mb||[]).filter(k=>x.r.i[k]).length,rk=ranked(S.serv).sort((x,y)=>inBasket(y)-inBasket(x)),sec=(t,l)=>l.length?`<h2 style="margin-top:20px">${t}</h2><div class="grid">${l.map(x=>card(x,S.serv)).join('')}</div>`:'';
+ return `<h1>Recipe generator</h1><div class="tile">${sv$()}<div class="row"><label>Sort <select onchange="S.sort=this.value;save();go()"><option value="best" ${S.sort=='best'?'selected':''}>Best match</option><option value="waste" ${S.sort=='waste'?'selected':''}>Zero waste (uses most ingredients)</option><option value="exp" ${S.sort=='exp'?'selected':''}>Expiring first</option></select></label><button class="s" onclick="mystery()">Mystery basket</button></div>
+${S.mb?`<div class="row"><div class="chip w">Challenge: cook with ${S.mb.map(esc).join(', ')}</div><button class="x" onclick="S.mb=null;save();go()">Clear</button></div>`:''}</div>
+<div id="res">${sec('Cook now',rk.filter(x=>!x.a.miss))}${sec('Missing 1–2 ingredients',rk.filter(x=>x.a.miss>0&&x.a.miss<=2))}${sec('Needs more shopping',rk.filter(x=>x.a.miss>2))}</div>
+<div class="tile" style="margin-top:16px"><h3>Substitutions</h3>${Object.keys(SUB).map(k=>`<div class="mut"><b>${k}</b>: try ${SUB[k]}</div>`).join('')}</div>`},
+chat(){return `<h1>AI chef chat</h1><div class="tile"><div class="chat" id="cb">${S.chat.map(m=>`<div class="m ${m.r}">${m.t}</div>`).join('')||'<div class="m a">Ask me what to cook. Try: “15 minute meal”, “without tomato”, “only 3 ingredients”, “healthy vegetarian”, “use leftovers” or “substitute for egg”.</div>'}</div>
+<div class="chips">${['15 minute meal','without tomato','healthy vegetarian','use leftovers','substitute for egg'].map(s=>`<button type="button" class="s" onclick="$('#cq').value='${s}';$('#cq').form.requestSubmit()">${s}</button>`).join('')}</div>
+<form class="row" onsubmit="return ask(event)"><input id="cq" style="flex:1" placeholder="What can I cook?" required><button>Ask</button></form></div>
+<p class="mut">This chef answers from your pantry with built-in rules. Connecting a language model needs a backend.</p>`},
+budget(){const rk=ranked(S.serv,r=>1).filter(x=>x.a.cost<=S.budget);return `<h1>Budget meals</h1><div class="tile">${sv$()}<label>Budget for missing items (₹) <input type="number" min="0" value="${S.budget}" style="width:90px" oninput="S.budget=Math.max(0,+this.value||0);save();live()" onchange="this.value=S.budget"></label></div>
+<div id="res"><div class="grid">${rk.map(x=>card(x,S.serv)).join('')||'<div class="tile">Nothing fits this budget. Raise it or add ingredients.</div>'}</div></div>
+<div class="tile" style="margin-top:16px"><h3>3-day plan from your pantry</h3><button onclick="mkplan()">Plan 3 days</button>${S.plan?S.plan.map((p,i)=>`<div class="it"><b>Day ${i+1}</b><span class="f">${esc(p)}</span></div>`).join(''):''}</div>`},
+waste(){const l=S.inv.filter(x=>x.e!=null).sort((a,b)=>a.e-b.e);return `<h1>Food waste tracker</h1><div class="tile">${l.map(x=>{const old=x.e<0,r=ranked(1,r=>r.i[x.n]).filter(y=>y.a.miss==0)[0];return `<div class="it"><span class="e">${EM[x.n]||'🥣'}</span><div class="f"><b>${esc(x.n)}</b> ${old?'<span class="chip b">Expired</span>':x.e<=1?'<span class="chip b">Use today</span>':x.e<=3?'<span class="chip w">Use soon</span>':''}<div class="bar ${x.e<=3?'hot':''}" style="margin:6px 0"><i style="width:${Math.min(100,Math.max(6,100-x.e*12))}%"></i></div><span class="mut">${left(x.e)} · ${old?'check it before using':r?'try '+esc(r.r.n):'no full recipe yet'}</span></div></div>`}).join('')||'<p class="mut">No expiry dates set. Add them in My kitchen.</p>'}
+<div class="row"><button class="s" onclick="age(1);save();go()">Advance one day</button></div></div>`},
+nutrition(){const t=[0,0,0,0,0],day=new Date().toDateString();S.log.filter(l=>new Date(l.d).toDateString()==day).forEach(l=>{const r=R.find(x=>x.id==l.id);r.nu.forEach((v,i)=>t[i]+=v*l.sv)});const lab=['Calories (kcal)','Protein (g)','Carbs (g)','Fat (g)','Fibre (g)'],mx=[2000,60,260,70,28];
+ return `<h1>Nutrition</h1><div class="tile"><div class="mut">Estimates for everything you’ve cooked today (all servings), compared with a rough daily reference for one person.</div>${lab.map((l,i)=>`<div style="margin:12px 0"><div class="row" style="justify-content:space-between;margin:0"><span>${l}</span><b>${Math.round(t[i])}</b></div><div class="bar"><i style="width:${Math.min(100,t[i]/mx[i]*100)}%"></i></div></div>`).join('')}</div>
+<div class="tile"><h3>Cooked meals</h3>${S.log.slice().reverse().map(l=>`<div class="it"><span class="f">${esc(R.find(x=>x.id==l.id).n)} × ${l.sv}</span><span class="mut">${new Date(l.d).toLocaleDateString()}</span></div>`).join('')||'<p class="mut">Press “Cook” on a recipe to log it.</p>'}</div>`},
+profile(){return `<h1>Profile</h1><div class="tile"><div class="row"><label>Name <input value="${esc(S.name)}" onchange="S.name=this.value.trim();save()"></label><label>Diet <select onchange="S.diet=this.value;save()"><option value="any" ${S.diet=='any'?'selected':''}>Anything</option><option value="veg" ${S.diet=='veg'?'selected':''}>Vegetarian</option></select></label></div>
+<h3>What I’ve learned about your taste</h3>${Object.keys(S.cuis).map(c=>`<div class="mut">${c}: ${S.cuis[c]>0?'leaning towards':S.cuis[c]<0?'leaning away':'no preference'} (${S.cuis[c]})</div>`).join('')||'<p class="mut">Use Like and Skip on recipes to teach me.</p>'}
+<div class="row"><button class="s" onclick="if(confirm('Reset all data?')){try{localStorage.removeItem('pg1')}catch(e){}location.reload()}">Reset data</button></div>
+<p class="mut">Sign-in and cloud sync need a backend such as Supabase. Data here stays on this device.</p></div>`}};
+// actions
+// pressing Enter in a box leaves the cursor ready for the next food
+function addedFrom(box){const typing=/^(INPUT|SELECT)$/.test(document.activeElement.tagName);sent();save();go();if(typing)$(box).focus()}
+// only blanks count as an empty box: the browser then points at it, like it does for an empty one
+const blank=el=>!el.value.trim()&&(el.value='',!el.reportValidity());
+function addIng(e){e.preventDefault();if(blank($('#in')))return false;add(norm($('#in').value),+$('#iq').value,$('#ie').value?+$('#ie').value:null);addedFrom('#in');return false}
+function add(n,q,e,u){if(!n||!(q>0))return;newDay();const k=ING[n];
+ if(k){if(k[0]=='pc'&&u=='g'){q/=k[2];q=q<1?Math.round(q*10)/10||.1:Math.round(q)}u=undefined}
+ const it=S.inv.find(x=>x.u==u&&(k?x.n==n:stem(x.n)==stem(n)));
+ // topping up keeps the earlier date, so the older food still shows up as "use soon"
+ if(it){it.q+=q;if(e!=null)it.e=it.e==null?e:Math.min(it.e,e)}else S.inv.push({n,q,e:e??null,u})}
+// these actions move things around, so the second half of a double click would hit whatever slid into place
+// (a slow phone gets around to that second click late, so what counts is when it was made)
+let shiftedAt=-1e3;const tooSoon=()=>(window.event?event.timeStamp:performance.now())-shiftedAt<500,shifted=()=>{shiftedAt=performance.now()};
+// and a double click on "Add all" or on an example question must not send an empty box or ask twice
+let sentAt=-1e3,spot=[0,0];const sent=()=>{sentAt=performance.now()};
+addEventListener('click',e=>{if(!e.detail)return; // the Enter key
+ const same=Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<30;spot=[e.clientX,e.clientY];
+ if(same&&e.timeStamp-sentAt<500){e.preventDefault();e.stopPropagation()}},true);
+function chg(i,d){if(tooSoon())return;const x=S.inv[i];x.q=Math.max(0,x.q+d*(unit(x.n,x.u)=='pc'?1:50));if(!x.q){S.inv.splice(i,1);shifted()}save();go()}
+function del(i){if(tooSoon())return;S.inv.splice(i,1);shifted();save();go()}
+// "two three" -> "2 3", "twenty five" -> "25", "two hundred grams" -> "200 grams", "half a dozen" -> "6", "one and a half" -> "1.5"
+const ONES='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '),TENS='twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+function digits(text){const w=text.replace(/\b([a-z]+ty)-(?=[a-z])/gi,'$1 ').split(/\s+/).filter(Boolean),out=[];
+ const low=i=>(w[i]||'').toLowerCase().replace(/[,.!?]+$/,''),tail=i=>((w[i]||'').match(/[,.!?]+$/)||[''])[0];
+ const small=i=>{if(/^\d+(\.\d+)?$/.test(low(i)))return[+low(i),i+1];const t=TENS.indexOf(low(i));if(t>=0){const u=ONES.indexOf(low(i+1));return !tail(i)&&u>0&&u<10?[(t+2)*10+u,i+2]:[(t+2)*10,i+1]}const o=ONES.indexOf(low(i));return o>=0?[o,i+1]:null};
+ for(let i=0;i<w.length;){let x=small(i);
+  if(!x&&/^(to|too|for)$/.test(low(i))&&ING[norm(low(i+1))])x=[low(i)=='for'?4:2,i+1]; // common mishearings
+  if(!x&&/^an?$/.test(low(i))&&/^(hundred|thousand|dozen)$/.test(low(i+1)))x=[1,i+1];
+  if(!x&&/^an?$/.test(low(i))&&ING[norm(low(i+1))])x=[1,i+1];
+  if(!x&&/^(half|quarter)$/.test(low(i)))x=[low(i)=='half'?.5:.25,/^an?$/.test(low(i+1))?i+2:i+1];
+  if(!x){out.push(w[i++]);continue}
+  let [n,j]=x;
+  const h=/^an?$/.test(low(j+1))?j+2:j+1;if(low(j)=='and'&&low(h)=='half'&&!tail(j-1)){n+=.5;j=h+1}
+  if(low(j)=='dozen'&&!tail(j-1)){n*=12;j++}
+  for(const [word,mult] of [['hundred',100],['thousand',1000]])if(low(j)==word&&!tail(j-1)){n*=mult;j++;const k=low(j)=='and'?j+1:j,r=!tail(j-1)&&small(k);if(r){n+=r[0];j=r[1]}}
+  out.push(n+tail(j-1));i=j}
+ return out.join(' ')}
+// quick add reads "2 onions", "200 g rice", "rice 200 g", "1/2 kg potatoes" and "eggs x6"
+const UN='kgs?|kilos?|kilograms?|gms?|grams?|g|ml|millilit(?:er|re)s?|ltrs?|lit(?:er|re)s?|l|pcs?|pieces?|nos?|cloves?',NUM='\\d+\\s+\\d+/\\d+|\\d+/\\d+|\\d+(?:\\.\\d+)?',NAME='[^\\d\\s.,:;=/-][^\\d]*';
+const QTY_FIRST=new RegExp(`(${NUM})\\s*(?:(${UN})\\b)?[\\s.:-]*(?:x\\s+)?(?:of\\s+)?(${NAME})`,'g'),NAME_FIRST=new RegExp(`(${NAME}?)(?:[\\s:=-]+(?:x\\s*)?)?(${NUM})\\s*(?:(${UN})\\b)?`,'g'),ENDS_QTY=new RegExp(`(?:${NUM})\\s*(?:${UN})?$`);
+const NOT_FOOD=new RegExp(`^(?:${UN.replace('|cloves?','')}|to|or|of|x|an?|the)$`),MEAS={k:[1000,'g'],g:[1,'g'],m:[1,'ml'],l:[1000,'ml']};
+// sizes that say nothing exact about a food the recipes count in grams or pieces
+const VAGUE=/^(?:cups?|mugs?|glass(?:es)?|bowls?|tbsps?|tsps?|tablespoons?|teaspoons?|spoons?|packets?|packs?|pkts?|bags?|box(?:es)?|tins?|cans?|jars?|bottles?|bunch(?:es)?|handfuls?|pinch(?:es)?|bulbs?|pods?|heads?|trays?|crates?|oz|ounces?|lbs?|pounds?)(?:\s+of)?(?:\s+(.+))?$/;
+const num=t=>t.split(/\s+/).reduce((s,x)=>{const[a,b]=x.split('/');return s+(b?a/b:+a)},0);
+// one part of the list -> [[name, amount, unit]], or null if any of it is unclear (better to ask than to add junk)
+function readPart(p){p=p.toLowerCase();for(const nameFirst of ENDS_QTY.test(p)?[true,false]:[false]){let ok=true;const got=[];
+  const rest=p.replace(nameFirst?NAME_FIRST:QTY_FIRST,(_,a,b,c)=>{const[n,q,u]=nameFirst?[a,b,c]:[c,a,b],k=norm(n.replace(/[\s.!?:;-]+$/,'')),v=k.match(VAGUE),[x,m]=MEAS[(u||'')[0]]||[1],amt=num(q)*x;
+   if(NOT_FOOD.test(k)||!/[a-z]|[^ -~]/.test(k)||v&&(!v[1]||ING[norm(v[1])])||!(amt>0&&amt<1e6)||ING[k]&&m=='ml'||u&&!m&&unit(k)=='g')ok=false;got.push([k,amt,m]);return''});
+  if(ok&&got.length&&!/\d/.test(rest)&&!(nameFirst&&rest.trim()))return got}
+ return null}
+// "1,500 g" is one number, "+", "|", bullets and "/" after a food separate like a comma, brackets and quotes say nothing
+const THOUSAND=new RegExp(`(?:^|[,;&]|\\band\\b)\\s*\\d{1,3},(?=\\d{3}(?!\\d))|\\d{1,3},(?=\\d{3}\\s*(?:${UN})?\\s*(?:$|[,;&]|\\band\\b))`,'gi');
+const tidy=s=>s.replace(THOUSAND,m=>m.slice(0,-1)).replace(/(^|[^\d\s])\s*(?:[+|•·*]|\/(?=\s*\d))/g,'$1, ').replace(/[–—]/g,'-').replace(/[()[\]"“”]/g,' ');
+function quick(s){const bad=[];let c=0;
+ digits(tidy(s)).split(/[,;&]|\band\b/i).map(p=>p.trim().replace(/[.!?]+$/,'')).filter(Boolean).forEach(p=>{const l=readPart(p);if(!l){bad.push(p);return}l.forEach(x=>add(x[0],x[1],null,x[2]));c+=l.length});
+ addedFrom('#qa');const ok=c?'Added '+c+' ingredient'+(c>1?'s':''):'';
+ if(!bad.length)return toast(ok||'Use a format like “2 onions, 200 g rice”');
+ // leave what couldn't be read in the box so it can be corrected
+ const q=$('#qa');q.value=bad.join(', ');q.focus();toast((ok&&ok+'. ')+'Couldn’t read “'+q.value+'”. Use pieces, g or kg, like “2 onions” or “200 g rice”')}
+function mic(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice input isn’t supported in this browser');const r=new SR();r.lang='en-IN';r.onresult=e=>{const q=$('#qa');if(q)q.value=digits(e.results[0][0].transcript)};r.onerror=e=>e.error=='aborted'||toast(({'not-allowed':'Microphone is blocked. Allow mic access, or open this page in its own browser tab.','service-not-allowed':'Microphone is blocked here. Open this page in its own browser tab.','no-speech':'No speech heard. Tap Speak and start talking right away.','network':'Speech recognition needs an internet connection.','audio-capture':'No microphone found.'})[e.error]||'Couldn’t hear that. Try again.');try{r.start();toast('Listening… speak now')}catch(x){toast('Couldn’t start the microphone.')}}
+function photo(i){if(i.files[0])$('#ph').textContent='Photo received, but detection isn’t available in this demo. Add the ingredients you see using the form above.'}
+function mystery(){const l=S.inv.map(x=>x.n).sort(()=>Math.random()-.5).slice(0,3);S.mb=l.length?l:null;S.sort='waste';save();go()}
+function mkplan(){const bak=JSON.stringify(S.inv),out=[],used=[];for(let d=0;d<3;d++){const ok=ranked(S.serv).filter(y=>y.a.miss==0),x=ok.find(y=>!used.includes(y.r.id))||ok[0];if(!x){out.push('Nothing left that you can fully cook. Time to shop.');break}used.push(x.r.id);out.push(x.r.n+' ('+S.serv+' serving'+(S.serv==1?'':'s')+')'+oldIn(x.a));for(const k in x.r.i){const it=S.inv.find(z=>z.n==k);it.q-=x.r.i[k]*S.serv}S.inv=S.inv.filter(z=>z.q>0)}S.inv=JSON.parse(bak);S.plan=out;save();go()}
+// words that end a "without ..." list, along with single letters and punctuation
+const STOP=/^(.|but|with|using|for|in|on|that|which|what|how|can|could|we|you|me|is|are|so|then|because|as|make|cook|give|show|suggest|find|get|need|want|please|maybe|meals?|dish(es)?|recipes?|food|dinner|lunch|breakfast|snacks?|something|anything|ideas?|quick(ly)?|fast|healthy|veg(etarian|an)?|non|under|within|min(ute)?s?|today|tonight|now|only|just|if|time|problem|worries)$/;
+// which ingredients a message asks for (want), rules out (ban), or rules out but the app has never heard of (unk)
+// "not egg", "shouldn't eat eggs", "we're not having any egg": only a no if a food follows, so "not too spicy" stays harmless
+const NOT=new RegExp(`\\b(?:not|never|neither|nor|cannot|\\w+n't|(?:ca|wo|do|does|should|must|is|are)nt)\\s+(?:(?:any|the|an?|my|to|be|in|with|of|big|fan|fond|eat(?:ing)?|have|having|like|want|us(?:e|ing)|add|put|cook(?:ing)?|contain(?:ing)?|includ(?:e|ing)|allowed|supposed)\\s+)*(?=(?:${Object.keys(ING).join('|')})(?:e?s)?\\b)`,'g');
+function wishes(l){
+ const allergy=/allerg|intoleran|sensitive to|not (?:ok|okay|allowed|safe)\b|makes? (?:me|him|her|us|them) (?:feel |very )?(?:sick|ill)/.test(l);
+ l=l.replace(/^\s*no\s*[,.!]|\bwhy not\b/g,' ').replace(/\b(?:leave|take|keep)\s+((?:\w+\s+){1,6}?)out\b(?! of)/g,'without $1;')
+  .replace(/\b(?:nothing|no (?:recipes?|meals?|dish(?:es)?|food))\s+(?:with|containing|that (?:has|have|contains?|uses?|needs?))\b/g,'without');
+ // "egg and dairy free", "eggless", "allergic to eggs" and "can't eat eggs" all mean "without ..."
+ l=l.replace(/\b((?:\w+(?:\s*[,&]\s*|\s+(?:and|or)\s+))*\w+)[\s-](?:free|allerg(?:y|ies|ic)|intoleran\w+)\b/g,(m,list)=>list.split(/\W+/).some(w=>ING[norm(w)]||/^(gluten|dairy|lactose|milk|(pea)?nuts?|wheat|soya?|sugar|oil|ghee|meat)$/.test(w))?'without '+list+' ;':m).replace(/\beggless\b/g,'without egg ;')
+  .replace(/\b(?:allerg(?:ic|y|ies)(?: reactions?)? to|intoleran\w+ to|other than|apart from|exclud(?:e|es|ing)|omit(?:s|ting)?|hold the|sans|(?:any|every)thing but|free (?:of|from)|hates?|dislikes?|avoid(?:s|ing)?|except(?: for)?|minus|leave out|never (?:eat|have)|(?:ca|wo|should|must)n'?t (?:have|eat)|(?:can ?|should |must )not (?:have|eat)|not allowed to (?:have|eat)|do(?:es)?(?: not|n'?t) (?:eat|like|add|put|contain|include))\b/g,'without')
+  .replace(/\b(?:skip|(?:ran|run|running|am|are|is|i'm|we're|all) out of|do(?:es)?(?: not|n'?t) (?:have|want|need|use))\b/g,'no').replace(NOT,'without ');
+ const ban=new Set(),want=new Set(),unk=new Set();let neg='',odd=[],next=false; // next: a new item of the list may start here
+ const flush=()=>{if(odd.length&&neg=='without')unk.add(odd.join(' '));odd=[]};
+ for(const w of l.match(/[a-z]+|[,&.!?;]/g)||[]){const k=norm(w);
+  if(w=='without'||w=='no'){flush();neg=w;next=true}
+  else if(ING[k]){(neg?ban:want).add(k);odd=[];next=false} // odd words just before it were only describing it: "boiled eggs"
+  else if(!neg||/^(any|the|an?|my|both|fresh|to|use|eat|have|more|too|many|much)$/.test(w))continue;
+  else if(/^(and|or|nor|[,&])$/.test(w)){flush();next=true}
+  else if(STOP.test(w)||!next&&!odd.length){flush();neg=''}
+  else{odd.push(w);next=false}}
+ flush();if(allergy&&!ban.size&&!unk.size)want.forEach(k=>ban.add(k)); // never recommend the one food named next to "allergic"
+ return{ban:[...ban],want:[...want].filter(k=>!ban.has(k)),unk:[...unk]}}
+function ask(e){e.preventDefault();if(blank($('#cq')))return false;const q=$('#cq').value.trim(),l=q.toLowerCase().replace(/’/g,"'");S.chat.push({r:'u',t:esc(q)});let out;
+ const{ban,want,unk}=wishes(l),sub=l.match(/(?:substitut\w*|replac\w*|swap\w*|alternativ\w*|instead)(?:\s+(?:for|of|to|the|an?|my|any|some))*\s+(?!(?:for|of|to|the|an?|my|any|some)\b)(\w+)/);
+ // "egg substitute for cakes" names the food first, "substitute for egg" names it after
+ if(sub||/substitut|replac|swap|alternativ/.test(l)){const first=norm((l.match(/(\w+)\s+(?:substitut|replac|swap|alternativ)/)||['',''])[1]),k=SUB[first]?first:sub&&!STOP.test(sub[1])?norm(sub[1]):want[0]||ban[0];out=!k?'Which ingredient? Try “substitute for egg”.':SUB[k]?`Instead of ${esc(k)}, try ${SUB[k]}.`:`I don’t have a swap for ${esc(k)} yet.`}
+ else{let f=()=>1,note='',tail='';const and=g=>{const p=f;f=r=>p(r)&&g(r)},uses=r=>want.filter(k=>r.i[k]).length;
+  if(want.length){and(uses);note+=' using '+want.join(' or ')}
+  if(ban.length){and(r=>!ban.some(k=>r.i[k]));note+=' without '+ban.join(' or ')}
+  const tm=l.match(/(\d+)\s*-?\s*min/);if(tm){and(r=>r.p+r.k<=+tm[1]);note+=` in ${tm[1]} min`}
+  const ic=l.match(/(\d+)[\s-]*ingredient/);if(ic){and(r=>Object.keys(r.i).length<=+ic[1]);note+=` with ${ic[1]} ingredients or fewer`}
+  if(/\bnon[\s-]*veg/.test(l)){and(r=>!r.v);tail+=', non-veg (I only know egg dishes)'}
+  else if(/\bvegan\b/.test(l)){and(r=>r.v&&!r.i.paneer);tail+=', vegan if you use oil instead of ghee'}
+  else if(/\bveg(gie|etarian)?s?\b/.test(l))and(r=>r.v);
+  let rk=ranked(S.serv,f).filter(x=>x.a.miss<=2);
+  if(want.length)rk.sort((a,b)=>uses(b.r)-uses(a.r));
+  if(/healthy/.test(l))rk.sort((a,b)=>b.r.nu[4]-a.r.nu[4]);
+  if(/leftover|left over|expir/.test(l))rk.sort((a,b)=>b.a.exp-a.a.exp||b.a.used-a.a.used);
+  if(/\b(quick\w*|fast(er|est)?|hurry)\b/.test(l)){rk.sort((a,b)=>a.r.p+a.r.k-b.r.p-b.r.k);tail+=', quickest first'}
+  rk=rk.slice(0,3);out=rk.length?`Here’s what works${note} for ${S.serv}${tail}:<br>`+rk.map(x=>`• <b>${esc(x.r.n)}</b> — ${x.a.miss?'missing '+x.a.rows.filter(w=>w.m).map(w=>esc(w.k)).join(', '):'you have everything'}${oldIn(x.a)}, ${x.r.p+x.r.k} min`).join('<br>'):'Nothing matches with what’s in your kitchen. Add a few ingredients or relax the request.';
+  if(unk.length)out+=`<br>I can’t filter by “${unk.join('” or “')}”, so please check the steps for it.`}
+ S.chat.push({r:'a',t:out});sent();save();go();[...document.querySelectorAll('.m')].slice(-2).forEach(m=>m.classList.add('new'));$('#cb').scrollTop=1e9;$('#cq').focus();return false}
+const IC={home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',
+kitchen:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 10h14M9 6v1.5M9 13v3"/>',
+recipes:'<path d="M4 5a3 3 0 0 1 3-2h13v16H7a3 3 0 0 0-3 2zM4 5v16M9 8h7"/>',
+chat:'<path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5zM9 12h.01M13 12h.01M17 12h.01"/>',
+budget:'<path d="M6 4h12M6 9h12M8 4c7 0 7 10 0 10H6l8 7"/>',
+waste:'<path d="M20 4C9 4 4 9 4 16v4M20 4c0 10-5 14-13 13M7 17c2-5 5-7 9-9"/>',
+nutrition:'<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>'};
+const T={home:'Home',kitchen:'My kitchen',recipes:'Recipes',chat:'AI chef',budget:'Budget',waste:'Waste',nutrition:'Nutrition',profile:'Profile'};
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+$('#nav').innerHTML=Object.keys(T).map(k=>`<a href="#${k}" data-k="${k}" aria-label="${T[k]}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg><span aria-hidden="true">${T[k]}</span></a>`).join('');
+let cur=null,io=null;
+// swap in new markup, leaving any opened "Steps and nutrition" open
+function paint(el,html){const open=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.r);el.innerHTML=html;el.querySelectorAll('details').forEach(d=>{d.open=open.includes(d.dataset.r)})}
+// while a number is being typed only the results are redrawn: replacing the whole page would swallow the next click
+function live(){const t=document.createElement('template');t.innerHTML=P[cur]();paint($('#res'),t.content.querySelector('#res').innerHTML)}
+const act=x=>x.getAttribute('onclick')||x.getAttribute('onchange');
+function go(){newDay();const h=(location.hash||'#home').slice(1);const pg=P.hasOwnProperty(h)?h:'home',fresh=pg!==cur,m=$('#main'),y=scrollY,a=document.activeElement;cur=pg;
+ // keyboard users stay on the control they just used
+ const key=!fresh&&m.contains(a)&&a.matches('button:focus-visible,select:focus-visible')&&act(a);
+ document.querySelectorAll('#nav a').forEach(a=>{const on=a.dataset.k==pg;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+ $('#where').textContent=T[pg]+(unsaved?' · not saved':'');if(io)io.disconnect();m.classList.toggle('enter',fresh);if(fresh)m.textContent='';paint(m,P[pg]());
+ const cb=$('#cb');if(cb)cb.scrollTop=1e9;
+ if(!fresh){scrollTo(0,y);const b=key&&[...m.querySelectorAll('button,select')].find(x=>act(x)==key);if(b)b.focus({preventScroll:true});return}
+ scrollTo(0,0);if(calm.matches)return;
+ io=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target,d=n++*70;el.style.setProperty('--d',d+'ms');el.classList.add('in');io.unobserve(el);setTimeout(()=>el.classList.remove('rv','in'),d+650)})},{rootMargin:'0px 0px -5%'});
+ m.querySelectorAll('.tile').forEach(el=>{el.classList.add('rv');io.observe(el)});
+ m.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,t0=performance.now();el.textContent=0;const step=t=>{const p=Math.min(1,Math.max(0,(t-t0)/900));el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1&&el.isConnected)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+// spotlight follows the pointer
+addEventListener('pointermove',e=>{const t=e.target.closest&&e.target.closest('.tile');if(!t)return;const r=t.getBoundingClientRect();t.style.setProperty('--mx',e.clientX-r.left+'px');t.style.setProperty('--my',e.clientY-r.top+'px')},{passive:true});
+// dock magnification with a small spring
+(()=>{const nav=$('#nav'),items=[...nav.children],fine=matchMedia('(hover:hover) and (min-width:761px)');let mx=Infinity,raf=0,last=0;const st=items.map(()=>({s:44,v:0}));
+ function tick(t){const dt=Math.min(.032,(t-last)/1000||.016);last=t;let busy=false;
+  const goal=items.map(a=>{const r=a.getBoundingClientRect(),d=Math.abs(mx-r.left-r.width/2);return 44+24*Math.max(0,1-d/140)});
+  items.forEach((a,i)=>{const o=st[i];for(let n=0;n<4;n++){o.v+=(170*(goal[i]-o.s)-18*o.v)/.2*(dt/4);o.s+=o.v*(dt/4)}
+   if(Math.abs(goal[i]-o.s)>.2||Math.abs(o.v)>.5)busy=true;a.style.width=a.style.height=o.s+'px'});
+  raf=busy?requestAnimationFrame(tick):0}
+ const kick=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}};
+ nav.addEventListener('pointermove',e=>{if(!fine.matches||calm.matches)return;mx=e.clientX;kick()});
+ nav.addEventListener('pointerleave',()=>{if(!fine.matches||calm.matches)return;mx=Infinity;kick()});
+ fine.addEventListener('change',()=>items.forEach((a,i)=>{a.style.width=a.style.height='';st[i]={s:44,v:0}}))})();
+function burst(btn){if(calm.matches)return;const r=btn.getBoundingClientRect();['🍅','🧅','🌿','✨','🍋','🥕','✨','🌿','🍚','🧄'].forEach((c,i)=>{const s=document.createElement('span');s.className='burst';s.textContent=c;const a=Math.PI*(1.05+.9*i/9),d=70+Math.random()*60;
+ s.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;--rot:${Math.random()*360-180}deg`;document.body.appendChild(s);setTimeout(()=>s.remove(),950)})}
+// holding Enter must not repeat Cook, Remove or Add
+addEventListener('keydown',e=>{if(e.repeat&&e.key=='Enter'&&/BUTTON|INPUT/.test(e.target.tagName))e.preventDefault()});
+// the page may be open twice: take over what the other window saved, so neither wipes out the other's changes
+function sync(){const t=read();if(t!==stored){stored=t;load(t);go()}}
+addEventListener('storage',sync);
+// a tab left open overnight catches up when it is looked at again
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){sync();if(dayNo()!=S.day)go()}});
+addEventListener('hashchange',go);go();
+</script></body></html>
